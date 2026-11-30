@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1e3a8a">
+<title>Rifa Fácil — Gerenciador de Rifas</title>
+<style>
+  :root{
+    --blue:#1d4ed8; --blue-dark:#1e3a8a; --bg:#f1f5f9; --card:#fff;
+    --text:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --livre-b:#b9d4ee; --resv-f:#fff3cd; --resv-b:#e0b64f; --pago-f:#d9f2e3; --pago-b:#6fbf8f;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+  button{font-family:inherit;cursor:pointer}
+  input,select{font-family:inherit;font-size:15px}
+
+  .topbar{position:sticky;top:0;z-index:50;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:var(--blue-dark);color:#fff}
+  .brand{font-weight:800;font-size:18px}
+  .actions{display:flex;gap:6px;flex-wrap:wrap}
+  .actions button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:7px 10px;font-size:13px;font-weight:600}
+  .actions button:hover{background:rgba(255,255,255,.25)}
+
+  .summary{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line)}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:#f8fafc;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600}
+  .chip .dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .chip.money{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+
+  .tabs{display:flex;background:#fff;border-bottom:1px solid var(--line)}
+  .tabbtn{flex:1;padding:12px 4px;font-size:14px;font-weight:600;color:var(--muted);background:none;border:none;border-bottom:3px solid transparent}
+  .tabbtn.on{color:var(--blue);border-bottom-color:var(--blue)}
+
+  main{max-width:1080px;margin:0 auto;padding:16px}
+
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .toolbar input[type=search]{flex:1;min-width:170px;padding:10px;border:1px solid #cbd5e1;border-radius:8px}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{padding:8px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;font-size:13px;font-weight:600;color:var(--muted)}
+  .seg button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px}
+
+  .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-top:12px}
+  .mgrid .empty{grid-column:1/-1}
+  .cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;padding:8px 4px;border-radius:10px;border:1.5px solid var(--livre-b);background:#fff;transition:transform .05s}
+  .cell:active{transform:scale(.96)}
+  .cell .num{font-weight:800;font-size:17px;color:var(--blue-dark)}
+  .cell .nome{font-size:11px;color:#475569;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cell.reservado{background:var(--resv-f);border-color:var(--resv-b)}
+  .cell.reservado .num{color:#8a5a00}
+  .cell.pago{background:var(--pago-f);border-color:var(--pago-b)}
+  .cell.pago .num{color:#116b3c}
+
+  .card{background:var(--card);border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+  .card h3{margin:0 0 12px;font-size:15px}
+  .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  label.f{display:block;font-size:13px;font-weight:600;color:#334155}
+  label.f input[type=text],label.f input[type=number]{width:100%;margin-top:4px;padding:10px;border:1px solid #cbd5e1;border-radius:8px}
+  label.ck{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:10px}
+
+  .imgbox{border:2px dashed #cbd5e1;border-radius:10px;padding:10px;text-align:center}
+  .imgbox img{max-width:100%;max-height:150px;display:block;margin:0 auto 8px;border-radius:6px}
+  .imgbox .ph{color:var(--muted);font-size:13px;padding:18px 0;display:block}
+  .imgbox .row{display:flex;gap:8px;justify-content:center}
+  .btn{padding:9px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-size:14px;font-weight:600}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn.danger{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+  .btn.mini{padding:5px 10px;font-size:12px}
+  .btn:disabled{opacity:.45;cursor:default}
+
+  .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px}
+  .modes label{border:2px solid var(--line);border-radius:10px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;display:flex;gap:8px;align-items:flex-start}
+  .modes label small{display:block;font-weight:400;color:var(--muted);margin-top:2px}
+  .modes label.on{border-color:var(--blue);background:#eff6ff}
+  .slider{margin-top:10px;font-size:13px;font-weight:600;color:#334155}
+  .slider input{width:100%}
+
+  table.lista{width:100%;border-collapse:collapse}
+  table.lista th{text-align:left;font-size:12px;text-transform:uppercase;color:var(--muted);padding:8px}
+  table.lista td{padding:8px;border-top:1px solid var(--line);font-size:14px}
+  .badge{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+  .badge.reservado{background:var(--resv-f);color:#8a5a00}
+  .badge.pago{background:var(--pago-f);color:#116b3c}
+  .empty{padding:30px;text-align:center;color:var(--muted)}
+  .totals{margin-top:10px;font-size:14px;font-weight:600}
+
+  .preview-wrap{max-width:720px;margin:0 auto}
+  #flyerCanvas{width:100%;height:auto;display:block;border-radius:12px;box-shadow:0 2px 10px rgba(15,23,42,.15);background:#fff}
+  .vactions{display:flex;gap:10px;justify-content:center;margin:14px 0;flex-wrap:wrap}
+
+  .modal-backdrop{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+  .modal{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:380px}
+  .modal h3{margin:0 0 12px}
+  .modal label.f{margin-bottom:10px}
+  .mseg{display:flex;gap:8px;margin:6px 0 14px}
+  .mseg button{flex:1;padding:11px;border-radius:8px;border:2px solid var(--line);background:#fff;font-weight:700;font-size:14px;color:var(--muted)}
+  .mseg button.on[data-s=reservado]{background:var(--resv-f);border-color:var(--resv-b);color:#8a5a00}
+  .mseg button.on[data-s=pago]{background:var(--pago-f);border-color:var(--pago-b);color:#116b3c}
+  .modal-actions{display:flex;gap:8px;align-items:center}
+  .modal-actions .sp{flex:1}
+
+  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;z-index:200;opacity:0;pointer-events:none;transition:opacity .25s;max-width:92vw;text-align:center}
+  #toast.show{opacity:1}
+
+  @media (max-width:420px){
+    .mgrid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+    .tabbtn{font-size:12px;padding:10px 2px}
+    .brand{font-size:16px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">🎟️ Rifa Fácil</div>
+  <div class="actions">
+    <button id="btnImport">📥 Importar JSON</button>
+    <button id="btnExport">💾 Salvar JSON</button>
+    <button id="btnNew">✨ Nova rifa</button>
+  </div>
+</header>
+
+<div class="summary" id="summary"></div>
+
+<nav class="tabs">
+  <button class="tabbtn on" data-tab="numeros">🔢 Números</button>
+  <button class="tabbtn" data-tab="lista">📋 Lista</button>
+  <button class="tabbtn" data-tab="visual">🖼️ Visualização</button>
+  <button class="tabbtn" data-tab="config">⚙️ Configurações</button>
+</nav>
+
+<main>
+  <!-- ABA NÚMEROS -->
+  <section id="tab-numeros">
+    <div class="toolbar">
+      <input type="search" id="busca" placeholder="Buscar por número ou nome...">
+      <div class="seg" id="filtroSeg">
+        <button class="on" data-f="todos">Todos</button>
+        <button data-f="livre">Livres</button>
+        <button data-f="reservado">Reservados</button>
+        <button data-f="pago">Pagos</button>
+      </div>
+    </div>
+    <div class="hint" id="gridInfo"></div>
+    <div class="mgrid" id="mgrid"></div>
+    <p class="hint">Toque em um número para marcar, editar ou liberar.</p>
+  </section>
+
+  <!-- ABA LISTA -->
+  <section id="tab-lista" hidden>
+    <div class="card">
+      <h3>Números marcados</h3>
+      <div class="toolbar" style="margin-bottom:10px">
+        <button class="btn" id="btnCopy">📋 Copiar resumo (WhatsApp)</button>
+        <button class="btn" id="btnCsv">⬇️ Baixar CSV</button>
+      </div>
+      <div id="listaWrap"></div>
+      <div class="totals" id="listaTotals"></div>
+    </div>
+  </section>
+
+  <!-- ABA VISUALIZAÇÃO -->
+  <section id="tab-visual" hidden>
+    <div class="preview-wrap">
+      <canvas id="flyerCanvas"></canvas>
+      <div class="vactions">
+        <button class="btn primary" id="btnPng">⬇️ Baixar imagem (PNG)</button>
+        <button class="btn" id="btnShare">📤 Compartilhar</button>
+      </div>
+      <p class="hint" style="text-align:center">Esta é a imagem final da rifa: cabeçalho + tabela + rodapé. Envie as imagens na aba Configurações.</p>
+    </div>
+  </section>
+
+  <!-- ABA CONFIGURAÇÕES -->
+  <section id="tab-config" hidden>
+    <div class="card">
+      <h3>Dados da rifa</h3>
+      <div class="fgrid">
+        <label class="f">Título (opcional, aparece acima da tabela)
+          <input type="text" id="cTitulo" maxlength="80" placeholder="Ex.: Rifa Novembro Azul">
+        </label>
+        <label class="f">Valor por número (R$)
+          <input type="text" id="cValor" inputmode="decimal" placeholder="10,00">
+        </label>
+        <label class="f">Quantidade de números (1 a 1000)
+          <input type="number" id="cQtd" min="1" max="1000">
+        </label>
+        <label class="f">Colunas na imagem (4 a 20)
+          <input type="number" id="cCols" min="4" max="20">
+        </label>
+      </div>
+      <label class="ck"><input type="checkbox" id="cLegenda"> Mostrar legenda de cores na imagem</label>
+      <label class="ck"><input type="checkbox" id="cNomes"> Mostrar nome da pessoa em cada número (desmarque para mostrar só ✓)</label>
+    </div>
+
+    <div class="card">
+      <h3>Montagem da imagem</h3>
+      <div class="modes">
+        <label id="modePartes"><input type="radio" name="modo" value="partes">
+          <span>Cabeçalho + Tabela + Rodapé<small>Envie duas imagens; o sistema gera a tabela no meio.</small></span>
+        </label>
+        <label id="modeFundo"><input type="radio" name="modo" value="fundo">
+          <span>Imagem única de fundo<small>Envie o cartaz inteiro e posicione a tabela por cima dele.</small></span>
+        </label>
+      </div>
+
+      <div id="secPartes">
+        <div class="fgrid">
+          <div class="imgbox">
+            <strong style="font-size:13px">Imagem de cabeçalho</strong>
+            <img id="prev-cabecalho" hidden alt="">
+            <span class="ph" id="ph-cabecalho">Nenhuma imagem enviada</span>
+            <div class="row">
+              <button class="btn mini pick" data-key="cabecalho">📷 Enviar</button>
+              <button class="btn mini danger rm" data-key="cabecalho">Remover</button>
+            </div>
+          </div>
+          <div class="imgbox">
+            <strong style="font-size:13px">Imagem de rodapé</strong>
+            <img id="prev-rodape" hidden alt="">
+            <span class="ph" id="ph-rodape">Nenhuma imagem enviada</span>
+            <div class="row">
+              <button class="btn mini pick" data-key="rodape">📷 Enviar</button>
+              <button class="btn mini danger rm" data-key="rodape">Remover</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="secFundo" hidden>
+        <div class="imgbox">
+          <strong style="font-size:13px">Imagem de fundo (cartaz inteiro)</strong>
+          <img id="prev-fundo" hidden alt="">
+          <span class="ph" id="ph-fundo">Nenhuma imagem enviada</span>
+          <div class="row">
+            <button class="btn mini pick" data-key="fundo">📷 Enviar</button>
+            <button class="btn mini danger rm" data-key="fundo">Remover</button>
+          </div>
+        </div>
+        <div class="slider">Posição vertical: <span id="oTop"></span>
+          <input type="range" id="fTop" min="0" max="100"></div>
+        <div class="slider">Posição horizontal: <span id="oLeft"></span>
+          <input type="range" id="fLeft" min="0" max="100"></div>
+        <div class="slider">Largura da tabela: <span id="oWidth"></span>
+          <input type="range" id="fWidth" min="20" max="100"></div>
+        <div class="slider">Opacidade do painel branco: <span id="oOp"></span>
+          <input type="range" id="fOp" min="0" max="100"></div>
+        <p class="hint">Ajuste os controles e confira o resultado na aba Visualização. A ideia é cobrir a tabela antiga do cartaz com a nova.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Dados e backup</h3>
+      <p class="hint" style="margin-top:0">Tudo é salvo automaticamente neste navegador. Para guardar a rifa ou levar para outro dispositivo, use <b>Salvar JSON</b> (as imagens vão junto no arquivo). Cada rifa = um arquivo JSON.</p>
+      <div class="toolbar">
+        <button class="btn primary" id="btnExport2">💾 Salvar JSON</button>
+        <button class="btn" id="btnImport2">📥 Importar JSON</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL DE NÚMERO -->
+<div class="modal-backdrop" id="modal" hidden>
+  <form class="modal" id="mForm">
+    <h3 id="mTitle">Número</h3>
+    <label class="f">Nome da pessoa
+      <input type="text" id="mNome" maxlength="60" placeholder="Ex.: Maria Silva" autocomplete="off">
+    </label>
+    <label class="f">Telefone (opcional)
+      <input type="text" id="mTel" inputmode="tel" maxlength="25" placeholder="(00) 00000-0000" autocomplete="off">
+    </label>
+    <div class="mseg" id="mSeg">
+      <button type="button" data-s="reservado">🟡 Reservado</button>
+      <button type="button" data-s="pago">🟢 Pago</button>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn danger" id="mLiberar">Liberar</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" id="mCancel">Cancelar</button>
+      <button type="submit" class="btn primary">Salvar</button>
+    </div>
+  </form>
+</div>
+
+<input type="file" id="fileJson" accept=".json,application/json" hidden>
+<input type="file" id="fileImg" accept="image/*" hidden>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= Helpers ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const fmtBRL = v => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v||0);
+const slug = s => (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'') || 'rifa';
+let toastTimer;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2600); }
+function download(blob, name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+
+/* ================= Estado ================= */
+const KEY='rifaFacil_v1';
+const DEFAULTS={ titulo:'', valor:10, quantidade:100, colunas:10, modo:'partes', mostrarLegenda:true, mostrarNomes:true,
+  fundo:{top:45,left:5,width:90,opacidade:0.95} };
+const cloneDefaults = () => JSON.parse(JSON.stringify(DEFAULTS));
+const ST={
+  livre:{fill:'#ffffff',stroke:'#b9d4ee',num:'#1e3a8a',label:'Livre'},
+  reservado:{fill:'#fff3cd',stroke:'#e0b64f',num:'#8a5a00',label:'Reservado'},
+  pago:{fill:'#d9f2e3',stroke:'#6fbf8f',num:'#116b3c',label:'Pago'}
+};
+let state={ config:cloneDefaults(), imagens:{cabecalho:null,rodape:null,fundo:null}, numeros:{} };
+let activeTab='numeros', busca='', filtro='todos', currentN=null, currentStatus='reservado', imgTarget=null;
+
+function serialize(){
+  return { app:'rifa-facil', versao:1, salvoEm:new Date().toISOString(),
+    config:state.config, imagens:state.imagens,
+    numeros:Object.entries(state.numeros).map(([n,e])=>({n:+n,nome:e.nome,tel:e.tel||'',status:e.status})) };
+}
+function applyPayload(p){
+  const c=p.config||{};
+  state.config={ ...cloneDefaults(), ...c, fundo:{...DEFAULTS.fundo, ...(c.fundo||{})} };
+  state.config.titulo=String(state.config.titulo||'').slice(0,80);
+  state.config.quantidade=clamp(parseInt(state.config.quantidade)||100,1,1000);
+  state.config.colunas=clamp(parseInt(state.config.colunas)||10,4,20);
+  state.config.valor=Math.max(0,Number(state.config.valor)||0);
+  if(state.config.modo!=='partes'&&state.config.modo!=='fundo') state.config.modo='partes';
+  state.config.mostrarLegenda=state.config.mostrarLegenda!==false;
+  state.config.mostrarNomes=state.config.mostrarNomes!==false;
+  const f=state.config.fundo;
+  f.top=clamp(Number(f.top)||0,0,100);
+  f.left=clamp(Number(f.left)||0,0,100);
+  f.width=clamp(Number(f.width)||90,20,100);
+  f.opacidade=clamp(isFinite(+f.opacidade)?+f.opacidade:0.95,0,1);
+  state.imagens={cabecalho:null,rodape:null,fundo:null};
+  for(const k of ['cabecalho','rodape','fundo']){
+    const v=(p.imagens||{})[k];
+    if(typeof v==='string' && v.startsWith('data:image')) state.imagens[k]=v;
+  }
+  state.numeros={};
+  if(Array.isArray(p.numeros)) for(const e of p.numeros){
+    const n=parseInt(e.n);
+    if(n>=1 && n<=state.config.quantidade && (e.status==='reservado'||e.status==='pago'))
+      state.numeros[n]={nome:String(e.nome||'').slice(0,60), tel:String(e.tel||'').slice(0,25), status:e.status};
+  }
+}
+let persistTimer;
+function persistSoon(){ clearTimeout(persistTimer); persistTimer=setTimeout(persist,400); }
+function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(serialize())); }catch(e){ toast('⚠️ Salvamento automático falhou (imagens grandes?). Use Salvar JSON.'); } }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) persist(); });
+
+function counts(){
+  let r=0,p=0;
+  for(const e of Object.values(state.numeros)) e.status==='pago'?p++:r++;
+  return {r,p,l:state.config.quantidade-r-p};
+}
+
+/* ================= Imagens ================= */
+const imgCache=new Map();
+function getImg(url){
+  if(!imgCache.has(url)){
+    if(imgCache.size>8) imgCache.delete(imgCache.keys().next().value);
+    imgCache.set(url,new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>rej(new Error('img')); im.src=url; }));
+  }
+  return imgCache.get(url);
+}
+function pickImage(key){ imgTarget=key; $('fileImg').value=''; $('fileImg').click(); }
+$('fileImg').addEventListener('change', async e=>{
+  const f=e.target.files[0]; if(!f||!imgTarget) return;
+  const key=imgTarget;
+  const reader=new FileReader();
+  reader.onload=async ()=>{
+    try{
+      let url=reader.result;
+      const im=await getImg(url);
+      if(im.width>1600){ // reduz para o JSON não ficar gigante
+        const cv=document.createElement('canvas');
+        cv.width=1600; cv.height=Math.round(im.height*1600/im.width);
+        cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+        url=cv.toDataURL(f.type==='image/png'?'image/png':'image/jpeg',0.9);
+      }
+      state.imagens[key]=url;
+      updateImagePreviews(); scheduleFlyer(); persistSoon();
+      toast('📷 Imagem adicionada');
+    }catch(err){ toast('⚠️ Não foi possível ler a imagem. Use JPG ou PNG.'); }
+  };
+  reader.readAsDataURL(f);
+});
+function updateImagePreviews(){
+  for(const k of ['cabecalho','rodape','fundo']){
+    const img=$('prev-'+k), ph=$('ph-'+k), url=state.imagens[k];
+    img.hidden=!url; ph.hidden=!!url;
+    if(url) img.src=url; else img.removeAttribute('src');
+    document.querySelector(`.rm[data-key="${k}"]`).disabled=!url;
+  }
+}
+document.querySelectorAll('.pick').forEach(b=>b.addEventListener('click',()=>pickImage(b.dataset.key)));
+document.querySelectorAll('.rm').forEach(b=>b.addEventListener('click',()=>{
+  state.imagens[b.dataset.key]=null; updateImagePreviews(); scheduleFlyer(); persistSoon();
+}));
+
+/* ================= Desenho do cartaz (canvas) ================= */
+function rr(ctx,x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function fitFont(ctx,text,maxW,base,weight){ let s=base;
+  do{ ctx.font=`${weight} ${s}px Arial`; if(ctx.measureText(text).width<=maxW) break; s--; }while(s>9); return s; }
+function ellipsize(ctx,text,maxW){ if(ctx.measureText(text).width<=maxW) return text;
+  let t=text; while(t.length>1 && ctx.measureText(t+'…').width>maxW) t=t.slice(0,-1); return t+'…'; }
+
+function drawGrid(ctx,x0,y0,cellW,cellH,gap){
+  const {colunas,quantidade,mostrarNomes}=state.config;
+  const lw=Math.max(1,cellW*0.018);
+  for(let i=0;i<quantidade;i++){
+    const n=i+1, r=Math.floor(i/colunas), c=i%colunas;
+    const x=x0+c*(cellW+gap), y=y0+r*(cellH+gap);
+    const e=state.numeros[n], st=e?ST[e.status]:ST.livre;
+    rr(ctx,x,y,cellW,cellH,cellW*0.12);
+    ctx.fillStyle=st.fill; ctx.fill();
+    ctx.strokeStyle=st.stroke; ctx.lineWidth=lw; ctx.stroke();
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=st.num;
+    ctx.font=`bold ${Math.round(cellW*(e?0.30:0.34))}px Arial`;
+    ctx.fillText(String(n), x+cellW/2, e? y+cellH*0.36 : y+cellH*0.5);
+    if(e){
+      if(mostrarNomes && e.nome){
+        ctx.font=`${Math.round(cellW*0.16)}px Arial`; ctx.fillStyle='#334155';
+        ctx.fillText(ellipsize(ctx,e.nome,cellW*0.9), x+cellW/2, y+cellH*0.75);
+      }else{
+        ctx.font=`bold ${Math.round(cellW*0.24)}px Arial`; ctx.fillStyle=st.num;
+        ctx.fillText('✓', x+cellW/2, y+cellH*0.75);
+      }
+    }
+  }
+}
+function drawLegend(ctx,centerX,y,h){
+  const items=[['Livre',ST.livre],['Reservado',ST.reservado],['Pago',ST.pago]];
+  const fs=Math.round(h*0.42); ctx.font=`${fs}px Arial`;
+  const sw=Math.round(h*0.55), padSw=Math.round(h*0.18), itemGap=Math.round(h*0.6);
+  const widths=items.map(([l])=>ctx.measureText(l).width);
+  const total=items.length*(sw+padSw)+widths.reduce((a,b)=>a+b,0)+(items.length-1)*itemGap;
+  let x=centerX-total/2;
+  items.forEach(([l,st],i)=>{
+    rr(ctx,x,y+(h-sw)/2,sw,sw,3);
+    ctx.fillStyle=st.fill; ctx.fill(); ctx.strokeStyle=st.stroke; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle='#334155'; ctx.textAlign='left'; ctx.textBaseline='middle';
+    ctx.fillText(l,x+sw+padSw,y+h/2);
+    x+=sw+padSw+widths[i]+itemGap;
+  });
+}
+function gridMetrics(W,pad,gap){
+  const {colunas,quantidade}=state.config;
+  const cellW=(W-2*pad-(colunas-1)*gap)/colunas;
+  const cellH=Math.round(cellW*0.8);
+  const rows=Math.ceil(quantidade/colunas);
+  return {cellW,cellH,gridH:rows*cellH+(rows-1)*gap};
+}
+async function renderFlyer(){
+  const cv=$('flyerCanvas'), ctx=cv.getContext('2d'), cfg=state.config;
+  try{
+    if(cfg.modo==='fundo'){
+      if(!state.imagens.fundo){
+        cv.width=900; cv.height=420; ctx.fillStyle='#eef4fb'; ctx.fillRect(0,0,900,420);
+        ctx.fillStyle='#64748b'; ctx.font='bold 26px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText('Envie a imagem de fundo na aba Configurações',450,210); return;
+      }
+      const bg=await getImg(state.imagens.fundo);
+      const W=bg.width,H=bg.height; cv.width=W; cv.height=H;
+      ctx.drawImage(bg,0,0);
+      const panelW=Math.max(140,Math.round(W*cfg.fundo.width/100));
+      const pad=Math.round(panelW*0.035), gap=Math.max(3,Math.round(panelW*0.005));
+      const m=gridMetrics(panelW,pad,gap);
+      const legendH=cfg.mostrarLegenda?Math.round(panelW*0.055):0;
+      const panelH=pad*2+m.gridH+(legendH?legendH+gap:0);
+      const x=clamp(Math.round(W*cfg.fundo.left/100),0,Math.max(0,W-panelW));
+      const y=clamp(Math.round(H*cfg.fundo.top/100),0,Math.max(0,H-panelH));
+      ctx.globalAlpha=cfg.fundo.opacidade;
+      rr(ctx,x,y,panelW,panelH,W*0.008); ctx.fillStyle='#fff'; ctx.fill();
+      ctx.globalAlpha=1;
+      drawGrid(ctx,x+pad,y+pad,m.cellW,m.cellH,gap);
+      if(legendH) drawLegend(ctx,x+panelW/2,y+pad+m.gridH+gap,legendH);
+    }else{
+      const header=state.imagens.cabecalho?await getImg(state.imagens.cabecalho):null;
+      const footer=state.imagens.rodape?await getImg(state.imagens.rodape):null;
+      const W=Math.min(2400,Math.max(880,header?header.width:0,footer?footer.width:0));
+      const pad=Math.round(W*0.03), gap=Math.max(4,Math.round(W*0.005));
+      const m=gridMetrics(W,pad,gap);
+      const titleH=cfg.titulo?Math.round(W*0.06):0;
+      const priceH=cfg.valor>0?Math.round(W*0.045):0;
+      const legendH=cfg.mostrarLegenda?Math.round(W*0.05):0;
+      const contentH=pad+titleH+priceH+(legendH?legendH+gap:0)+m.gridH+pad;
+      const hH=header?Math.round(W*header.height/header.width):0;
+      const fH=footer?Math.round(W*footer.height/footer.width):0;
+      cv.width=W; cv.height=hH+contentH+fH;
+      ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,cv.height);
+      if(header) ctx.drawImage(header,0,0,W,hH);
+      let y=hH+pad;
+      if(cfg.titulo){
+        fitFont(ctx,cfg.titulo,W-2*pad,Math.round(W*0.048),'bold');
+        ctx.fillStyle='#1e3a8a'; ctx.textAlign='center'; ctx.textBaseline='top';
+        ctx.fillText(cfg.titulo,W/2,y); y+=titleH;
+      }
+      if(priceH){
+        ctx.font=`${Math.round(W*0.026)}px Arial`; ctx.fillStyle='#475569';
+        ctx.textAlign='center'; ctx.textBaseline='top';
+        ctx.fillText('Valor por número: '+fmtBRL(cfg.valor),W/2,y); y+=priceH;
+      }
+      if(legendH){ drawLegend(ctx,W/2,y,legendH); y+=legendH+gap; }
+      drawGrid(ctx,pad,y,m.cellW,m.cellH,gap);
+      if(footer) ctx.drawImage(footer,0,hH+contentH,W,fH);
+    }
+  }catch(err){ toast('⚠️ Falha ao carregar uma das imagens.'); }
+}
+let rafPending=false;
+function scheduleFlyer(){
+  if(activeTab!=='visual'||rafPending) return;
+  rafPending=true;
+  requestAnimationFrame(()=>{ rafPending=false; renderFlyer(); });
+}
+
+/* ================= Renderizações de tela ================= */
+function renderSummary(){
+  const {r,p,l}=counts(), v=state.config.valor;
+  $('summary').innerHTML=
+    `<span class="chip">🔢 ${state.config.quantidade} números</span>`+
+    `<span class="chip"><i class="dot" style="background:#fff;border:1.5px solid ${ST.livre.stroke}"></i>Livres: ${l}</span>`+
+    `<span class="chip"><i class="dot" style="background:${ST.reservado.fill};border:1.5px solid ${ST.reservado.stroke}"></i>Reservados: ${r}</span>`+
+    `<span class="chip"><i class="dot" style="background:${ST.pago.fill};border:1.5px solid ${ST.pago.stroke}"></i>Pagos: ${p}</span>`+
+    `<span class="chip money">💰 Recebido: ${fmtBRL(p*v)}</span>`;
+}
+function renderManageGrid(){
+  const g=$('mgrid'); g.innerHTML='';
+  const frag=document.createDocumentFragment();
+  const q=busca.trim().toLowerCase(); let visible=0;
+  for(let n=1;n<=state.config.quantidade;n++){
+    const e=state.numeros[n], st=e?e.status:'livre';
+    if(filtro!=='todos'&&st!==filtro) continue;
+    if(q && !(String(n).includes(q)||(e&&e.nome.toLowerCase().includes(q)))) continue;
+    visible++;
+    const b=document.createElement('button');
+    b.className='cell '+st; b.type='button';
+    b.title=e?`${n} — ${e.nome} (${ST[st].label})`:`Número ${n} — livre`;
+    const num=document.createElement('span'); num.className='num'; num.textContent=n;
+    const nome=document.createElement('span'); nome.className='nome'; nome.textContent=e?e.nome:'';
+    b.append(num,nome);
+    b.addEventListener('click',()=>openModal(n));
+    frag.appendChild(b);
+  }
+  g.appendChild(frag);
+  $('gridInfo').textContent=`Mostrando ${visible} de ${state.config.quantidade} números`;
+  if(!visible){ const d=document.createElement('div'); d.className='empty'; d.textContent='Nenhum número encontrado.'; g.appendChild(d); }
+}
+function assignedSorted(){ return Object.entries(state.numeros).map(([n,e])=>({n:+n,...e})).sort((a,b)=>a.n-b.n); }
+function renderLista(){
+  const rows=assignedSorted(), wrap=$('listaWrap');
+  if(!rows.length){
+    wrap.innerHTML='<div class="empty">Nenhum número marcado ainda.</div>';
+    $('listaTotals').textContent=''; return;
+  }
+  wrap.innerHTML='<table class="lista"><thead><tr><th>Nº</th><th>Nome</th><th>Telefone</th><th>Status</th><th></th></tr></thead><tbody>'+
+    rows.map(e=>`<tr><td><b>${e.n}</b></td><td>${esc(e.nome)}</td><td>${esc(e.tel||'—')}</td>`+
+      `<td><span class="badge ${e.status}">${ST[e.status].label}</span></td>`+
+      `<td><button class="btn mini" data-n="${e.n}">Editar</button></td></tr>`).join('')+'</tbody></table>';
+  const {r,p}=counts(), v=state.config.valor;
+  $('listaTotals').textContent=`💰 Recebido: ${fmtBRL(p*v)} · A receber (reservados): ${fmtBRL(r*v)}`;
+}
+$('listaWrap').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-n]'); if(b) openModal(+b.dataset.n);
+});
+
+/* ================= Modal ================= */
+function syncSeg(){ document.querySelectorAll('#mSeg button').forEach(b=>b.classList.toggle('on',b.dataset.s===currentStatus)); }
+function openModal(n){
+  currentN=n; const e=state.numeros[n];
+  $('mTitle').textContent='Número '+n;
+  $('mNome').value=e?e.nome:''; $('mTel').value=e?(e.tel||''):'';
+  currentStatus=e?e.status:'reservado'; syncSeg();
+  $('mLiberar').style.display=e?'':'none';
+  $('modal').hidden=false;
+  setTimeout(()=>{ $('mNome').focus(); $('mNome').select(); },50);
+}
+function closeModal(){ $('modal').hidden=true; currentN=null; }
+document.querySelectorAll('#mSeg button').forEach(b=>b.addEventListener('click',()=>{ currentStatus=b.dataset.s; syncSeg(); }));
+$('mForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const nome=$('mNome').value.trim();
+  if(!nome){ toast('Informe o nome da pessoa'); $('mNome').focus(); return; }
+  state.numeros[currentN]={nome,tel:$('mTel').value.trim(),status:currentStatus};
+  const n=currentN; closeModal(); afterChange();
+  toast(`Número ${n} marcado como ${ST[currentStatus].label}`);
+});
+$('mLiberar').addEventListener('click',()=>{
+  const n=currentN; delete state.numeros[n]; closeModal(); afterChange(); toast(`Número ${n} liberado`);
+});
+$('mCancel').addEventListener('click',closeModal);
+$('modal').addEventListener('click',e=>{ if(e.target===$('modal')) closeModal(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('modal').hidden) closeModal(); });
+
+/* ================= Mudanças de estado ================= */
+function afterChange(){ renderSummary(); renderManageGrid(); renderLista(); scheduleFlyer(); persistSoon(); }
+
+/* ================= Abas ================= */
+document.querySelectorAll('.tabbtn').forEach(b=>b.addEventListener('click',()=>{
+  activeTab=b.dataset.tab;
+  document.querySelectorAll('.tabbtn').forEach(x=>x.classList.toggle('on',x===b));
+  for(const t of ['numeros','lista','visual','config']) $('tab-'+t).hidden=(t!==activeTab);
+  if(activeTab==='visual') renderFlyer();
+  if(activeTab==='lista') renderLista();
+  if(activeTab==='numeros') renderManageGrid();
+}));
+
+/* ================= Busca / filtro ================= */
+$('busca').addEventListener('input',e=>{ busca=e.target.value; renderManageGrid(); });
+document.querySelectorAll('#filtroSeg button').forEach(b=>b.addEventListener('click',()=>{
+  filtro=b.dataset.f;
+  document.querySelectorAll('#filtroSeg button').forEach(x=>x.classList.toggle('on',x===b));
+  renderManageGrid();
+}));
+
+/* ================= Configurações ================= */
+function syncConfigInputs(){
+  const c=state.config;
+  $('cTitulo').value=c.titulo;
+  $('cValor').value=String(c.valor).replace('.',',');
+  $('cQtd').value=c.quantidade; $('cCols').value=c.colunas;
+  $('cLegenda').checked=c.mostrarLegenda; $('cNomes').checked=c.mostrarNomes;
+  document.querySelectorAll('input[name=modo]').forEach(r=>r.checked=(r.value===c.modo));
+  $('fTop').value=c.fundo.top; $('fLeft').value=c.fundo.left;
+  $('fWidth').value=c.fundo.width; $('fOp').value=Math.round(c.fundo.opacidade*100);
+  updateSliderLabels(); updateModeUI(); updateImagePreviews();
+}
+function updateSliderLabels(){
+  $('oTop').textContent=$('fTop').value+'%'; $('oLeft').textContent=$('fLeft').value+'%';
+  $('oWidth').textContent=$('fWidth').value+'%'; $('oOp').textContent=$('fOp').value+'%';
+}
+function updateModeUI(){
+  const m=state.config.modo;
+  $('secPartes').hidden=(m!=='partes'); $('secFundo').hidden=(m!=='fundo');
+  $('modePartes').classList.toggle('on',m==='partes');
+  $('modeFundo').classList.toggle('on',m==='fundo');
+}
+$('cTitulo').addEventListener('input',e=>{ state.config.titulo=e.target.value; scheduleFlyer(); persistSoon(); });
+$('cValor').addEventListener('change',e=>{
+  state.config.valor=Math.max(0,parseFloat(String(e.target.value).replace(',','.'))||0);
+  e.target.value=String(state.config.valor).replace('.',','); afterChange();
+});
+$('cQtd').addEventListener('change',e=>{
+  const v=clamp(parseInt(e.target.value)||100,1,1000);
+  const fora=Object.keys(state.numeros).map(Number).filter(n=>n>v);
+  if(fora.length && !confirm(`${fora.length} número(s) marcado(s) acima de ${v} serão removidos. Continuar?`)){
+    e.target.value=state.config.quantidade; return;
+  }
+  fora.forEach(n=>delete state.numeros[n]);
+  state.config.quantidade=v; e.target.value=v; afterChange();
+});
+$('cCols').addEventListener('change',e=>{
+  state.config.colunas=clamp(parseInt(e.target.value)||10,4,20);
+  e.target.value=state.config.colunas; scheduleFlyer(); persistSoon();
+});
+$('cLegenda').addEventListener('change',e=>{ state.config.mostrarLegenda=e.target.checked; scheduleFlyer(); persistSoon(); });
+$('cNomes').addEventListener('change',e=>{ state.config.mostrarNomes=e.target.checked; scheduleFlyer(); persistSoon(); });
+document.querySelectorAll('input[name=modo]').forEach(r=>r.addEventListener('change',()=>{
+  state.config.modo=r.value; updateModeUI(); scheduleFlyer(); persistSoon();
+}));
+[['fTop','top'],['fLeft','left'],['fWidth','width']].forEach(([id,k])=>{
+  $(id).addEventListener('input',e=>{ state.config.fundo[k]=+e.target.value; updateSliderLabels(); scheduleFlyer(); persistSoon(); });
+});
+$('fOp').addEventListener('input',e=>{ state.config.fundo.opacidade=+e.target.value/100; updateSliderLabels(); scheduleFlyer(); persistSoon(); });
+
+/* ================= JSON: salvar / importar / nova ================= */
+function exportJson(){
+  const blob=new Blob([JSON.stringify(serialize(),null,2)],{type:'application/json'});
+  download(blob,`rifa-${slug(state.config.titulo)}-${new Date().toISOString().slice(0,10)}.json`);
+  toast('💾 JSON salvo no dispositivo');
+}
+$('btnExport').addEventListener('click',exportJson);
+$('btnExport2').addEventListener('click',exportJson);
+function importClick(){ $('fileJson').value=''; $('fileJson').click(); }
+$('btnImport').addEventListener('click',importClick);
+$('btnImport2').addEventListener('click',importClick);
+$('fileJson').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const p=JSON.parse(reader.result);
+      if(!p||typeof p!=='object'||!p.config||!Array.isArray(p.numeros)) throw new Error();
+      const temDados=Object.keys(state.numeros).length||state.imagens.cabecalho||state.imagens.rodape||state.imagens.fundo;
+      if(temDados && !confirm('Importar esta rifa substituirá a rifa atual. Deseja continuar?')) return;
+      applyPayload(p); persist(); syncConfigInputs(); afterChange();
+      toast('📥 Rifa importada com sucesso');
+    }catch(err){ toast('⚠️ Arquivo JSON inválido.'); }
+  };
+  reader.readAsText(f);
+});
+$('btnNew').addEventListener('click',()=>{
+  if(!confirm('Isso apagará a rifa atual da tela. Se quiser guardá-la, use "Salvar JSON" antes. Continuar?')) return;
+  state={ config:cloneDefaults(), imagens:{cabecalho:null,rodape:null,fundo:null}, numeros:{} };
+  persist(); syncConfigInputs(); afterChange(); toast('✨ Nova rifa criada');
+});
+
+/* ================= PNG / compartilhar / lista ================= */
+$('btnPng').addEventListener('click',async ()=>{
+  await renderFlyer();
+  $('flyerCanvas').toBlob(b=>{
+    if(!b){ toast('Erro ao gerar imagem'); return; }
+    download(b,`rifa-${slug(state.config.titulo)}.png`); toast('⬇️ Imagem baixada');
+  },'image/png');
+});
+if(!navigator.share) $('btnShare').hidden=true;
+$('btnShare').addEventListener('click',async ()=>{
+  await renderFlyer();
+  $('flyerCanvas').toBlob(async b=>{
+    if(!b) return;
+    const file=new File([b],`rifa-${slug(state.config.titulo)}.png`,{type:'image/png'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file],title:state.config.titulo||'Rifa'}); }catch(e){}
+    }else{ download(b,file.name); toast('Compartilhamento não suportado; imagem baixada.'); }
+  },'image/png');
+});
+$('btnCopy').addEventListener('click',()=>{
+  const {r,p,l}=counts(), v=state.config.valor, rows=assignedSorted();
+  let txt=`🎟️ ${state.config.titulo||'Rifa'}\nValor por número: ${fmtBRL(v)}\n`+
+    `✅ Pagos: ${p} · 🔒 Reservados: ${r} · ⬜ Livres: ${l}\n`+
+    `💰 Recebido: ${fmtBRL(p*v)} (a receber: ${fmtBRL(r*v)})`;
+  if(rows.length) txt+='\n\n'+rows.map(e=>`Nº ${e.n} — ${e.nome} — ${ST[e.status].label.toUpperCase()}`).join('\n');
+  const ok=()=>toast('📋 Resumo copiado! Cole no WhatsApp.');
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(ok).catch(()=>fallbackCopy(txt,ok));
+  }else fallbackCopy(txt,ok);
+});
+function fallbackCopy(txt,ok){
+  const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta);
+  ta.select(); try{ document.execCommand('copy'); ok(); }catch(e){ toast('Não foi possível copiar.'); }
+  ta.remove();
+}
+$('btnCsv').addEventListener('click',()=>{
+  const rows=assignedSorted();
+  if(!rows.length){ toast('Nenhum número marcado.'); return; }
+  const csv='\ufeffNumero;Nome;Telefone;Status;Valor\n'+
+    rows.map(e=>[e.n,e.nome,e.tel||'',ST[e.status].label,state.config.valor.toFixed(2).replace('.',',')]
+      .map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n');
+  download(new Blob([csv],{type:'text/csv'}),`rifa-${slug(state.config.titulo)}-lista.csv`);
+  toast('⬇️ CSV baixado');
+});
+
+/* ================= Inicialização ================= */
+(function init(){
+  try{
+    const saved=localStorage.getItem(KEY);
+    if(saved) applyPayload(JSON.parse(saved));
+  }catch(e){}
+  syncConfigInputs(); renderSummary(); renderManageGrid(); renderLista();
+})();
+</script>
+</body>
+</html>
